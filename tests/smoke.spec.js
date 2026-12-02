@@ -2262,7 +2262,31 @@ test.describe('Dataset Stats page', () => {
     await expect(page.locator('#on-modal-breakdown .stat-bar-row')).toHaveCount(3);
     await expect(page.locator('#correspondence-breakdown .stat-bar-row')).toHaveCount(3);
     await expect(page.locator('#top-assignees')).toBeVisible();
+    await expect(page.locator('#top-signed-languages')).toBeVisible();
+    await expect(page.locator('#top-spoken-languages')).toBeVisible();
     await expect(page.locator('a[href="index.html"]')).toBeVisible();
+  });
+
+  test('the signed/spoken language sections show readable names and an unspecified count that respects the Final-paper filter (#142)', async ({ page }) => {
+    await page.goto('/dataset-stats.html');
+    // Ground truth straight from PocketBase, independent of the page's own tallying.
+    const datasets = await page.evaluate(() => pbGetAll('datasets'));
+    const total = Number((await page.locator('#stats-summary .stat-num').textContent()).trim());
+
+    for (const [containerId, field] of [['top-signed-languages', 'signed_languages'], ['top-spoken-languages', 'spoken_languages']]) {
+      const unspecified = datasets.filter(d => !Array.isArray(d[field]) || d[field].length === 0).length;
+      await expect(page.locator(`#${containerId} .stats-language-note`))
+        .toContainText(`${unspecified} of ${total} datasets have no`);
+
+      // Each bar label is "<code> · <full name>" when the code is a known ISO 639-3 code.
+      const firstLabel = page.locator(`#${containerId} .stat-bar-label`).first();
+      if (await firstLabel.count()) await expect(firstLabel).toHaveText(/^[a-z]{3}( · .+)?$/);
+    }
+
+    // The filter narrows the pool the language sections are computed from too.
+    await page.selectOption('#filter-final-paper', 'only');
+    const totalOnly = Number((await page.locator('#stats-summary .stat-num').textContent()).trim());
+    await expect(page.locator('#top-signed-languages .stats-language-note')).toContainText(`of ${totalOnly} datasets`);
   });
 
   test('the availability/on-Modal/correspondence breakdown counts sum to the dataset total (#103)', async ({ page }) => {
