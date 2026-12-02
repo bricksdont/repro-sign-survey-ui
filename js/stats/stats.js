@@ -85,6 +85,43 @@ const STATUS_COLORS = {
   rejected:     '#c0392b',
 };
 
+// How often the two N/A confirm toggles (issue #44) were used, out of all
+// final papers (issue #144). Both toggles persist the literal string "N/A".
+// Final papers only: Finalize requires both fields to be filled (content or
+// N/A), so for a final paper "N/A" really means the reviewer confirmed it,
+// while a needs_review paper's empty field just means "not done yet".
+const NA_CONFIRMATIONS = [
+  { field: 'code_repos',           label: 'No code repositories' },
+  { field: 'compute_requirements', label: 'No compute requirements' },
+];
+
+function renderNaConfirmations(papers) {
+  const finals = papers.filter(p => p.status === 'final');
+  const container = document.getElementById('na-confirmations');
+  container.innerHTML = '';
+
+  if (finals.length === 0) {
+    container.innerHTML = '<div class="stats-empty">No final papers yet.</div>';
+    return;
+  }
+
+  NA_CONFIRMATIONS.forEach(({ field, label }) => {
+    const count = finals.filter(p => p[field] === 'N/A').length;
+    const pct = Math.round((count / finals.length) * 100);
+    const row = document.createElement('div');
+    row.className = 'stat-bar-row';
+    row.dataset.field = field;
+    row.innerHTML = `
+      <span class="stat-bar-label" title="${label}">${label}</span>
+      <div class="stat-bar-track">
+        <div class="stat-bar-fill" style="width:${(count / finals.length) * 100}%; background:#4a90d9"></div>
+      </div>
+      <span class="stat-bar-count stat-bar-count-ratio">${count} / ${finals.length} (${pct}%)</span>
+    `;
+    container.appendChild(row);
+  });
+}
+
 function renderSummary(papers) {
   document.getElementById('stats-summary').innerHTML =
     `<span class="stat"><span class="stat-num">${papers.length}</span> papers total</span>`;
@@ -97,6 +134,7 @@ async function init() {
 
   renderSummary(papers);
   renderFixedBreakdown('status-breakdown', tally(papers, p => p.status || 'needs_review'), STATUS_LABELS, STATUS_COLORS);
+  renderNaConfirmations(papers);
 
   // Counts every status-change entry (Finalize, Flag, Reject, Clear/Revert)
   // per person, not just papers.finalized_by — that only credited Finalize,

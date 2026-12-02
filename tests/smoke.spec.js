@@ -2164,6 +2164,20 @@ test.describe('Review Stats page', () => {
     await expect(page.locator('a[href="index.html"]')).toBeVisible();
   });
 
+  test('Confirmed N/A shows code-repo / compute-requirement N/A counts out of all final papers (#144)', async ({ page }) => {
+    await page.goto('/stats.html');
+    // Ground truth straight from PocketBase, independent of the page's own counting.
+    const papers = await page.evaluate(() => pbGetAll('papers'));
+    const finals = papers.filter(p => p.status === 'final');
+    test.skip(finals.length === 0, 'No final papers — skipping');
+
+    for (const field of ['code_repos', 'compute_requirements']) {
+      const count = finals.filter(p => p[field] === 'N/A').length;
+      await expect(page.locator(`#na-confirmations .stat-bar-row[data-field="${field}"] .stat-bar-count`))
+        .toHaveText(`${count} / ${finals.length} (${Math.round((count / finals.length) * 100)}%)`);
+    }
+  });
+
   test('the subnav links to the other two stats pages, with the current page highlighted (#103)', async ({ page }) => {
     await page.goto('/stats.html');
     await expect(page.locator('.stats-subnav .filter-btn', { hasText: 'Reviewing' })).toHaveClass(/active/);
