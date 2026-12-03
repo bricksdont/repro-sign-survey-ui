@@ -185,6 +185,8 @@ The override is stored in `localStorage` as `pb_backend` the first time it is se
 
 ## Testing
 
+**Never test against the live backend** (`https://repro-sign-survey-backend.fly.dev`). Only ever run tests against a local PocketBase on `http://localhost:8090`. This covers the Playwright suite, ad-hoc screenshot or browser scripts, and manual API calls that write anything; never set `?backend=remote` / `pb_backend=remote` or `PB_URL` to the live backend for testing. If the local PocketBase isn't running, start it or ask for it to be started. Never fall back to the live one. Why: the tests create real records (new datasets and metrics, among others), which permanently changes the live database. A normal user has no permission to delete these records (e.g. `reproductions.deleteRule` is unset, see above), so the tests can't clean up after themselves. Creating records still has to be tested, and the tests must not be given admin credentials to work around this. A local backend is the only place where that is safe. Read-only checks of the deployed *frontend* are fine, e.g. `curl`ing its `package.json` to confirm a deploy.
+
 CI runs on every push/PR to main. To run locally:
 
 ```bash
