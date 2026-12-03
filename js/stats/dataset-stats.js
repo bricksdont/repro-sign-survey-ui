@@ -67,7 +67,7 @@ const ISO_639_3_NAME_BY_CODE = new Map(ISO_639_3);
 
 function languageLabel(code) {
   const name = ISO_639_3_NAME_BY_CODE.get(code);
-  return name ? `${code} · ${name}` : code;
+  return name || code;
 }
 
 // Ranked bars of datasets per language code in `field` (signed_languages /
@@ -80,10 +80,15 @@ function languageLabel(code) {
 function renderLanguageSection(containerId, datasets, field, kind) {
   const codesOf = d => (Array.isArray(d[field]) ? [...new Set(d[field])] : []);
   const counts = tally(datasets.flatMap(codesOf), code => code);
-  const entries = sortedEntries(counts).map(([code, n]) => [languageLabel(code), n]);
+  const sorted = sortedEntries(counts);
+  const entries = sorted.map(([code, n]) => [languageLabel(code), n]);
 
   renderBarSection(containerId, entries, {
     emptyMessage: `No ${kind} languages recorded yet.`,
+  });
+  // Label shows only the name; the hover tooltip adds the ISO code.
+  document.querySelectorAll(`#${containerId} .stat-bar-label`).forEach((el, i) => {
+    el.title = `${languageLabel(sorted[i][0])} (${sorted[i][0]})`;
   });
 
   const unspecified = datasets.filter(d => codesOf(d).length === 0).length;
