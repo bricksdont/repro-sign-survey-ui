@@ -207,16 +207,6 @@ git push --follow-tags
 
 `npm version` bumps `package.json`, commits it, and creates the matching `vX.Y.Z` git tag in one step, so the two can never drift apart.
 
-## Running without a backend
-
-If you want to try the tool without setting up a PocketBase instance, check out the [`standalone`](https://github.com/bricksdont/repro-sign-survey-ui/tree/standalone) tag. That version stores everything in `localStorage` — no login, no backend, no shared state:
-
-```bash
-git checkout standalone
-python3 server.py
-# open http://localhost:8765
-```
-
 ## Tech
 
 Plain HTML/CSS/JS — no framework, no build step. Node is a dev-only dependency (HTML validation + Playwright tests). PocketBase is the backend (separate repo).
