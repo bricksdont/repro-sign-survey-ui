@@ -54,6 +54,54 @@ function render(datasets) {
   renderBarSection('top-assignees', sortedEntries(assigneeCounts), {
     emptyMessage: 'No datasets assigned yet.',
   });
+
+  renderLanguageSection('top-signed-languages', datasets, 'signed_languages', 'signed');
+  renderLanguageSection('top-spoken-languages', datasets, 'spoken_languages', 'spoken');
+}
+
+// ── Languages (issue #142) ─────────────────────────────────────────────────
+
+// ISO_639_3 ([code, name] pairs) comes from js/datasets/iso639-3.js, loaded
+// before this file — same lookup datasets-overview.js builds for its search.
+const ISO_639_3_NAME_BY_CODE = new Map(ISO_639_3);
+
+// Bars show just the full name; the ISO code is only in the hover tooltip
+// ("German Sign Language (gsg)", same "Name (code)" form as dataset.html's
+// language chips). An unknown code falls back to the bare code for both.
+function languageName(code) {
+  return ISO_639_3_NAME_BY_CODE.get(code) || code;
+}
+
+function languageTitle(code) {
+  const name = ISO_639_3_NAME_BY_CODE.get(code);
+  return name ? `${name} (${code})` : code;
+}
+
+// Ranked bars of datasets per language code in `field` (signed_languages /
+// spoken_languages, ISO 639-3 arrays, backend migration 14). A dataset with
+// several languages counts once per language — same flatMap as Top
+// Assignees — so the bars can sum to more than the dataset total. Datasets
+// with an empty/missing array are reported as a separate "not specified"
+// line rather than a bar, so annotation gaps stay visible without
+// dominating the ranking.
+function renderLanguageSection(containerId, datasets, field, kind) {
+  const codesOf = d => (Array.isArray(d[field]) ? [...new Set(d[field])] : []);
+  const counts = tally(datasets.flatMap(codesOf), code => code);
+  const entries = sortedEntries(counts);
+
+  renderBarSection(containerId, entries, {
+    emptyMessage: `No ${kind} languages recorded yet.`,
+    labelFn: languageName,
+    titleFn: languageTitle,
+  });
+
+  const unspecified = datasets.filter(d => codesOf(d).length === 0).length;
+  const note = document.createElement('div');
+  note.className = 'stats-empty stats-language-note';
+  note.textContent =
+    `${unspecified} of ${datasets.length} datasets have no ${kind} language specified. ` +
+    'A dataset with several languages counts once per language.';
+  document.getElementById(containerId).appendChild(note);
 }
 
 // ── Bootstrap ────────────────────────────────────────────────────────────

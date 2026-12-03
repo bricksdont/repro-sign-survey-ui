@@ -17,7 +17,11 @@ function sortedEntries(counts) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]);
 }
 
-function renderBarSection(containerId, entries, { emptyMessage, topN = 10, linkFn, badgeFn, color = '#4a90d9' } = {}) {
+// labelFn/titleFn (optional) map an entry's key to its displayed text /
+// hover tooltip; both default to the key itself. linkFn/badgeFn also get the
+// raw key, so a section can tally by an id (e.g. an ISO code) and still show
+// a readable name.
+function renderBarSection(containerId, entries, { emptyMessage, topN = 10, linkFn, badgeFn, labelFn, titleFn, color = '#4a90d9' } = {}) {
   const container = document.getElementById(containerId);
   container.innerHTML = '';
 
@@ -36,8 +40,8 @@ function renderBarSection(containerId, entries, { emptyMessage, topN = 10, linkF
     const href = linkFn ? linkFn(label) : null;
     const labelEl = document.createElement(href ? 'a' : 'span');
     labelEl.className = 'stat-bar-label';
-    labelEl.textContent = label;
-    labelEl.title = label;
+    labelEl.textContent = labelFn ? labelFn(label) : label;
+    labelEl.title = titleFn ? titleFn(label) : labelEl.textContent;
     if (href) {
       labelEl.href = href;
       // Opens in a new tab, same as the "Used in Papers" links — clicking

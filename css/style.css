@@ -355,6 +355,11 @@ body {
   font-size: 13px;
 }
 
+/* Footnote under the Dataset Stats language bars (issue #142). */
+.stats-language-note {
+  margin-top: 10px;
+}
+
 .stat-bar-row {
   display: flex;
   align-items: center;
