@@ -411,13 +411,6 @@ a.stat-bar-label:hover {
   font-weight: 600;
 }
 
-/* "x / y (z%)" counts on Review Stats' Confirmed N/A section (issue #144)
-   need more room than a bare number. */
-.stat-bar-count-ratio {
-  flex-basis: 110px;
-  white-space: nowrap;
-}
-
 .stats-table {
   width: 100%;
   border-collapse: collapse;
