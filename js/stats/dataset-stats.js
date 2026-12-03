@@ -65,9 +65,16 @@ function render(datasets) {
 // before this file — same lookup datasets-overview.js builds for its search.
 const ISO_639_3_NAME_BY_CODE = new Map(ISO_639_3);
 
-function languageLabel(code) {
+// Bars show just the full name; the ISO code is only in the hover tooltip
+// ("German Sign Language (gsg)", same "Name (code)" form as dataset.html's
+// language chips). An unknown code falls back to the bare code for both.
+function languageName(code) {
+  return ISO_639_3_NAME_BY_CODE.get(code) || code;
+}
+
+function languageTitle(code) {
   const name = ISO_639_3_NAME_BY_CODE.get(code);
-  return name ? `${code} · ${name}` : code;
+  return name ? `${name} (${code})` : code;
 }
 
 // Ranked bars of datasets per language code in `field` (signed_languages /
@@ -80,10 +87,12 @@ function languageLabel(code) {
 function renderLanguageSection(containerId, datasets, field, kind) {
   const codesOf = d => (Array.isArray(d[field]) ? [...new Set(d[field])] : []);
   const counts = tally(datasets.flatMap(codesOf), code => code);
-  const entries = sortedEntries(counts).map(([code, n]) => [languageLabel(code), n]);
+  const entries = sortedEntries(counts);
 
   renderBarSection(containerId, entries, {
     emptyMessage: `No ${kind} languages recorded yet.`,
+    labelFn: languageName,
+    titleFn: languageTitle,
   });
 
   const unspecified = datasets.filter(d => codesOf(d).length === 0).length;

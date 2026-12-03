@@ -2278,9 +2278,20 @@ test.describe('Dataset Stats page', () => {
       await expect(page.locator(`#${containerId} .stats-language-note`))
         .toContainText(`${unspecified} of ${total} datasets have no`);
 
-      // Each bar label is "<code> · <full name>" when the code is a known ISO 639-3 code.
+      // Each bar shows just the full language name; the ISO code only appears
+      // in the hover tooltip, as "<name> (<code>)".
       const firstLabel = page.locator(`#${containerId} .stat-bar-label`).first();
-      if (await firstLabel.count()) await expect(firstLabel).toHaveText(/^[a-z]{3}( · .+)?$/);
+      if (await firstLabel.count()) {
+        const text = (await firstLabel.textContent()).trim();
+        const title = await firstLabel.getAttribute('title');
+        const match = title.match(/^(.+) \(([a-z]{3})\)$/);
+        if (match) {
+          expect(text).toBe(match[1]);
+        } else {
+          // Unknown code: falls back to the bare code for both.
+          expect(title).toBe(text);
+        }
+      }
     }
 
     // The filter narrows the pool the language sections are computed from too.
