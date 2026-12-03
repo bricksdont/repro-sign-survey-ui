@@ -85,6 +85,22 @@ const STATUS_COLORS = {
   rejected:     '#c0392b',
 };
 
+// Code repositories / compute requirements (issue #144): each paper is
+// either listed (has content), confirmed none (the N/A toggle from issue #44,
+// stored as the literal string "N/A"), or unanswered (left empty).
+const LISTED_LABELS = { listed: 'Listed', confirmed_none: 'Confirmed none', neither: 'Unanswered' };
+const LISTED_COLORS = { listed: '#27ae60', confirmed_none: '#4a90d9', neither: '#bbb' };
+
+function codeReposState(p) {
+  if (p.code_repos === 'N/A') return 'confirmed_none';
+  return Array.isArray(p.code_repos) && p.code_repos.length > 0 ? 'listed' : 'neither';
+}
+
+function computeState(p) {
+  if (p.compute_requirements === 'N/A') return 'confirmed_none';
+  return (p.compute_requirements || '').trim() ? 'listed' : 'neither';
+}
+
 function renderSummary(papers) {
   document.getElementById('stats-summary').innerHTML =
     `<span class="stat"><span class="stat-num">${papers.length}</span> papers total</span>`;
@@ -92,8 +108,22 @@ function renderSummary(papers) {
 
 // ── Bootstrap ────────────────────────────────────────────────────────────
 
+let allPapers = [];
+
+// Same toggle as dataset-stats.html's, but it only narrows the sections
+// below it (from Top Datasets down); the summary, status breakdown and top
+// reviewers above it always cover every paper.
+function applyFilter() {
+  const select = document.getElementById('filter-final-paper');
+  const onlyFinal = select.value === 'only';
+  select.classList.toggle('active', onlyFinal);
+  history.replaceState(null, '', window.location.pathname + (onlyFinal ? '?final=only' : ''));
+  render(onlyFinal ? allPapers.filter(p => p.status === 'final') : allPapers);
+}
+
 async function init() {
   const papers = await loadPapers();
+  allPapers = papers;
 
   renderSummary(papers);
   renderFixedBreakdown('status-breakdown', tally(papers, p => p.status || 'needs_review'), STATUS_LABELS, STATUS_COLORS);
@@ -110,6 +140,16 @@ async function init() {
     topN: Infinity,
   });
 
+  if (new URLSearchParams(window.location.search).get('final') === 'only') {
+    document.getElementById('filter-final-paper').value = 'only';
+  }
+  document.getElementById('filter-final-paper').addEventListener('change', applyFilter);
+  applyFilter();
+
+  wireAccountMenu();
+}
+
+function render(papers) {
   const datasetNameById = new Map();
   const datasetCounts = new Map();
   const datasetAvailByName = new Map();
@@ -165,8 +205,13 @@ async function init() {
     color: '#8e6fce',
   });
 
-  renderFieldsTable(papers);
+  renderFixedBreakdown('code-repos-breakdown', tally(papers, codeReposState), LISTED_LABELS, LISTED_COLORS);
+  renderFixedBreakdown('compute-breakdown', tally(papers, computeState), LISTED_LABELS, LISTED_COLORS);
 
+  renderFieldsTable(papers);
+}
+
+function wireAccountMenu() {
   document.getElementById('account-email').textContent = getEmail() || getUserId() || 'Unknown user';
   document.getElementById('account-btn').addEventListener('click', e => {
     e.stopPropagation();

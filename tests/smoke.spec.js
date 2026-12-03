@@ -2164,6 +2164,37 @@ test.describe('Review Stats page', () => {
     await expect(page.locator('a[href="index.html"]')).toBeVisible();
   });
 
+  test('Code Repositories / Compute Requirements count listed / confirmed none / unanswered, and the final-paper toggle narrows them (#144)', async ({ page }) => {
+    await page.goto('/stats.html');
+    // Ground truth straight from PocketBase, independent of the page's own counting.
+    const papers = await page.evaluate(() => pbGetAll('papers'));
+    const states = {
+      'code-repos-breakdown': p => p.code_repos === 'N/A' ? 'Confirmed none' : (Array.isArray(p.code_repos) && p.code_repos.length ? 'Listed' : 'Unanswered'),
+      'compute-breakdown':    p => p.compute_requirements === 'N/A' ? 'Confirmed none' : ((p.compute_requirements || '').trim() ? 'Listed' : 'Unanswered'),
+    };
+    const expectCounts = async pool => {
+      for (const [id, stateOf] of Object.entries(states)) {
+        for (const label of ['Listed', 'Confirmed none', 'Unanswered']) {
+          const row = page.locator(`#${id} .stat-bar-row`).filter({ has: page.locator('.stat-bar-label', { hasText: new RegExp(`^${label}$`) }) });
+          await expect(row.locator('.stat-bar-count')).toHaveText(String(pool.filter(p => stateOf(p) === label).length));
+        }
+      }
+    };
+
+    await expectCounts(papers);
+
+    const toggle = page.locator('#filter-final-paper');
+    await toggle.selectOption('only');
+    await expect(toggle).toHaveClass(/active/);
+    await expect(page).toHaveURL(/\?final=only$/);
+    await expectCounts(papers.filter(p => p.status === 'final'));
+    // The sections above the toggle keep counting every paper.
+    await expect(page.locator('#stats-summary')).toContainText(`${papers.length} papers total`);
+
+    await page.reload();
+    await expect(page.locator('#filter-final-paper')).toHaveValue('only');
+  });
+
   test('the subnav links to the other two stats pages, with the current page highlighted (#103)', async ({ page }) => {
     await page.goto('/stats.html');
     await expect(page.locator('.stats-subnav .filter-btn', { hasText: 'Reviewing' })).toHaveClass(/active/);

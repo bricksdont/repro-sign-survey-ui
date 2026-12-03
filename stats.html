@@ -45,6 +45,15 @@
       <div id="top-reviewers"></div>
     </div>
 
+    <!-- Everything below this toggle is computed from the selected paper pool;
+         the summary, status breakdown and top reviewers above it always use all papers. -->
+    <div class="filter-bar">
+      <select id="filter-final-paper" class="filter-select filter-bar-right">
+        <option value="all">Papers: All</option>
+        <option value="only">Only final papers</option>
+      </select>
+    </div>
+
     <div class="stats-section">
       <div class="stats-section-title">Top Datasets</div>
       <div id="top-datasets"></div>
@@ -63,6 +72,16 @@
     <div class="stats-section">
       <div class="stats-section-title">Papers by Sub-area of SLP</div>
       <div id="sub-area-breakdown"></div>
+    </div>
+
+    <div class="stats-section">
+      <div class="stats-section-title">Code Repositories</div>
+      <div id="code-repos-breakdown"></div>
+    </div>
+
+    <div class="stats-section">
+      <div class="stats-section-title">Compute Requirements</div>
+      <div id="compute-breakdown"></div>
     </div>
 
     <div class="stats-section">
