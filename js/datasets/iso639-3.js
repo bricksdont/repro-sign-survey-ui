@@ -8,9 +8,10 @@
 // export (map to [code, name] pairs, sorted by name) if the standard is ever
 // revised -- ISO 639-3 codes are rarely reassigned once published.
 //
-// A small number of entries below are hand-added, not part of that export
-// -- marked inline with their own comment. Regenerating this file from the
-// npm package again would silently drop them; re-add them afterward.
+// A small number of entries below are hand-added or renamed, not as in that
+// export -- marked inline with their own comment. Regenerating this file
+// from the npm package again would silently drop/revert them; re-apply them
+// afterward.
 //
 // [code, name] pairs, sorted by name. Used by js/datasets/dataset-detail.js
 // for the Signed languages / Spoken languages autocomplete (issue #129).
@@ -456,9 +457,12 @@ const ISO_639_3 = [
   ["aux","Aurá"],
   ["auh","Aushi"],
   ["avs","Aushiri"],
-  ["asf","Auslan"],
   ["aut","Austral"],
   ["asw","Australian Aborigines Sign Language"],
+  // Renamed from the npm export's "Auslan" (same code, "asf"): the ISO
+  // name doesn't contain "Sign Language", which kept it out of the Signed
+  // languages pool and unfindable by typing "Australian Sign Language".
+  ["asf","Australian Sign Language - Auslan"],
   ["asq","Austrian Sign Language"],
   ["smf","Auwe"],
   ["auu","Auye"],
@@ -2907,6 +2911,12 @@ const ISO_639_3 = [
   ["kbe","Kanju"],
   ["kne","Kankanaey"],
   ["kan","Kannada"],
+  // Hand-added (not from the npm export), same rationale as "qae" (Tamil
+  // Sign Language): ISO 639-3 only has "ins" (Indian Sign Language);
+  // "qaf" is for a dataset tagged "Kannada Sign Language", the regional
+  // variety used in Kannada-speaking areas. Next unused code in the
+  // qaa-qtz range.
+  ["qaf","Kannada Sign Language"],
   ["kfi","Kannada Kurumba"],
   ["kxo","Kanoé"],
   ["kxn","Kanowit-Tanjong Melanau"],
@@ -6645,6 +6655,12 @@ const ISO_639_3 = [
   ["tls","Tambotalo"],
   ["tmy","Tami"],
   ["tam","Tamil"],
+  // Hand-added (not from the npm export), same rationale as "qad" above.
+  // ISO 639-3 only has "ins" (Indian Sign Language, a country-level code);
+  // "qae" is for a dataset tagged "Tamil Sign Language", the regional
+  // variety used in Tamil-speaking areas. Next unused code in the qaa-qtz
+  // range.
+  ["qae","Tamil Sign Language"],
   ["tax","Tamki"],
   ["tml","Tamnim Citak"],
   ["low","Tampias Lobu"],
