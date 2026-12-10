@@ -91,8 +91,11 @@ const FILTERS = [
 // language like Mongo can't be added under Signed languages just because
 // its exact name was typed.
 const ISO_639_3_NAME_BY_CODE = new Map(ISO_639_3);
-const SIGNED_LANGUAGES_POOL = ISO_639_3.filter(([, name]) => /sign language/i.test(name));
-const SPOKEN_LANGUAGES_POOL = ISO_639_3.filter(([, name]) => !/sign language/i.test(name));
+// Sign languages whose ISO 639-3 name doesn't contain "Sign Language".
+const SIGNED_CODES_WITHOUT_SIGN_LANGUAGE_NAME = new Set(['ils', 'sfb']); // International Sign, Langue des signes de Belgique Francophone
+const isSignedLanguage = ([code, name]) => /sign language/i.test(name) || SIGNED_CODES_WITHOUT_SIGN_LANGUAGE_NAME.has(code);
+const SIGNED_LANGUAGES_POOL = ISO_639_3.filter(isSignedLanguage);
+const SPOKEN_LANGUAGES_POOL = ISO_639_3.filter(l => !isSignedLanguage(l));
 
 // Matches the bare code ("sqk"), the bare name ("Albanian Sign Language"),
 // or the exact "Name (code)" string the dropdown/chips actually display

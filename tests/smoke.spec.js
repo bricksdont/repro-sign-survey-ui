@@ -1385,8 +1385,9 @@ test.describe('Datasets overview page', () => {
     // comes purely from .stats-row's flex `gap`, not text characters — same
     // as review-index.html's stats row — so there's no literal space
     // around "·" in the flattened textContent.
-    const statsText = await page.locator('#stats-row').textContent();
-    expect(statsText).toMatch(/^\d+ datasets?·\d+ available·\d+ on Modal·\d+ used in a final paper·\d+ contacted·\d+ got a reply$/);
+    // toHaveText retries until the row is rendered (a one-shot textContent()
+    // read races the async load and can see an empty row).
+    await expect(page.locator('#stats-row')).toHaveText(/^\d+ datasets?·\d+ available·\d+ on Modal·\d+ used in a final paper·\d+ contacted·\d+ got a reply$/);
     await expect(page.locator('#stats-row .stat-num')).toHaveCount(6);
   });
 
@@ -2069,23 +2070,32 @@ test.describe('Dataset detail page', () => {
     });
   });
 
-  test('Signed languages pool includes the hand-added qaa/qab/qac/qad entries', async ({ page }) => {
-    // Regression guard for js/datasets/iso639-3.js's hand-added entries
-    // (not part of the generated npm-package export) — if that file is
-    // ever regenerated without re-adding them, this is what would catch
-    // it. All four codes are in ISO 639-3's qaa-qtz range reserved for
-    // private/local use, each covering a sign language with no specific
-    // country/variant/region code of its own.
+  test('Signed languages pool includes the hand-added/renamed entries and sign languages whose ISO name lacks "Sign Language"', async ({ page }) => {
+    // Regression guard for js/datasets/iso639-3.js's hand-added/renamed
+    // entries (not as in the generated npm-package export) — if that file is
+    // ever regenerated without re-applying them, this is what would catch
+    // it. qaa-qaf are in ISO 639-3's qaa-qtz range reserved for
+    // private/local use, each covering a sign language with no code of its
+    // own; asf is a real code renamed from "Auslan"; ils/sfb are real codes
+    // whose ISO names don't say "Sign Language", included in the pool by code.
     await page.goto('/dataset.html');
     await page.waitForSelector('#signed-language-input');
-    const qaa = await page.evaluate(() => SIGNED_LANGUAGES_POOL.find(([code]) => code === 'qaa'));
-    const qab = await page.evaluate(() => SIGNED_LANGUAGES_POOL.find(([code]) => code === 'qab'));
-    const qac = await page.evaluate(() => SIGNED_LANGUAGES_POOL.find(([code]) => code === 'qac'));
-    const qad = await page.evaluate(() => SIGNED_LANGUAGES_POOL.find(([code]) => code === 'qad'));
-    expect(qaa).toEqual(['qaa', 'Arabic Sign Language - generic']);
-    expect(qab).toEqual(['qab', 'Vietnamese Sign Language - generic']);
-    expect(qac).toEqual(['qac', 'Bangla Sign Language - generic']);
-    expect(qad).toEqual(['qad', 'Yoruba Sign Language']);
+    const pools = await page.evaluate(() => ({ signed: SIGNED_LANGUAGES_POOL, spoken: SPOKEN_LANGUAGES_POOL }));
+    const expected = [
+      ['qaa', 'Arabic Sign Language - generic'],
+      ['qab', 'Vietnamese Sign Language - generic'],
+      ['qac', 'Bangla Sign Language - generic'],
+      ['qad', 'Yoruba Sign Language'],
+      ['qae', 'Tamil Sign Language'],
+      ['qaf', 'Kannada Sign Language'],
+      ['asf', 'Australian Sign Language - Auslan'],
+      ['ils', 'International Sign'],
+      ['sfb', 'Langue des signes de Belgique Francophone'],
+    ];
+    for (const entry of expected) {
+      expect(pools.signed.find(([code]) => code === entry[0])).toEqual(entry);
+      expect(pools.spoken.find(([code]) => code === entry[0])).toBeUndefined();
+    }
   });
 
   test('shows Used in Papers section for an existing dataset (#used-in-papers)', async ({ page }) => {
