@@ -8,7 +8,7 @@ X-Frame-Options headers. If the direct URL fails (dead link, paywall, etc.),
 falls back to fetching <id>.pdf from a private Cloudflare R2 bucket, if R2
 credentials are configured (see _r2_client()).
 
-Also serves /export?collection=<papers|datasets|reproductions>&id=<id>,
+Also serves /export?collection=<papers|datasets|metrics|reproductions>&id=<id>,
 a thin authenticated proxy onto PocketBase that returns clean JSON (locking
 fields stripped) — a curlable/scriptable alternative to the old in-browser
 "Download JSON" button, which could only ever save a file for someone
@@ -52,7 +52,7 @@ REMOTE_PB_URL = 'https://repro-sign-survey-backend.fly.dev'
 # Deliberately not the full set of collections PocketBase exposes (e.g. no
 # check_papers, metrics, users) — export is scoped to what issue-driven
 # demand actually asked for.
-EXPORT_COLLECTIONS = {'papers', 'datasets', 'reproductions'}
+EXPORT_COLLECTIONS = {'papers', 'datasets', 'metrics', 'reproductions'}
 
 # locked_by/locked_at are per-editor session bookkeeping, not paper/dataset/
 # reproduction data — same rationale as the old dataset-confirmation
@@ -252,7 +252,7 @@ class Handler(SimpleHTTPRequestHandler):
             pass  # client disconnected before transfer completed
 
     def _export(self):
-        """GET /export?collection=<papers|datasets|reproductions>&id=<id>
+        """GET /export?collection=<papers|datasets|metrics|reproductions>&id=<id>
 
         PocketBase: picked per request from the Host header — localhost ->
         the local dev backend, anything else -> the deployed one — same
@@ -278,8 +278,8 @@ class Handler(SimpleHTTPRequestHandler):
         id: for papers, the paper_id slug; for reproductions, the *paper's*
         paper_id (reproductions has no slug of its own — the paper it
         belongs to is expanded into the response so the slug you queried
-        with is still visible on the way out); for datasets, PocketBase's
-        own internal id (datasets have no slug at all). This mirrors how
+        with is still visible on the way out); for datasets and metrics,
+        PocketBase's own internal id (neither has a slug at all). This mirrors how
         the rest of the frontend already addresses each of these.
         Omitting id exports the full collection instead of one record.
         """
@@ -333,18 +333,18 @@ class Handler(SimpleHTTPRequestHandler):
                 else:
                     result = [_clean_record(r) for r in _pb_get_all(pb_url, 'reproductions', auth_header, expand=repro_expand)]
 
-            else:  # datasets
+            else:  # datasets / metrics: addressed by PocketBase's internal id, no expansion
                 if record_id:
                     try:
-                        record = _pb_request(pb_url, f'/api/collections/datasets/records/{quote(record_id)}', auth_header)
+                        record = _pb_request(pb_url, f'/api/collections/{collection}/records/{quote(record_id)}', auth_header)
                     except HTTPError as e:
                         if e.code == 404:
-                            self._json_error(404, 'dataset not found')
+                            self._json_error(404, f'{collection[:-1]} not found')
                             return
                         raise
                     result = _clean_record(record)
                 else:
-                    result = [_clean_record(r) for r in _pb_get_all(pb_url, 'datasets', auth_header)]
+                    result = [_clean_record(r) for r in _pb_get_all(pb_url, collection, auth_header)]
 
         except HTTPError as e:
             # Passes through PocketBase's own status (e.g. 401 for an
@@ -396,7 +396,7 @@ if __name__ == '__main__':
     print(f'Serving at http://localhost:{port}')
     print(f'PDF proxy: http://localhost:{port}/pdf/<id>.pdf?url=<encoded-url>')
     pb_url_note = PB_URL_OVERRIDE if PB_URL_OVERRIDE else f'auto-detected from Host header ({LOCAL_PB_URL} for localhost, else {REMOTE_PB_URL})'
-    print(f'JSON export: http://localhost:{port}/export?collection=<papers|datasets|reproductions>&id=<id> (PocketBase: {pb_url_note})')
+    print(f'JSON export: http://localhost:{port}/export?collection=<papers|datasets|metrics|reproductions>&id=<id> (PocketBase: {pb_url_note})')
     if not R2_SDK_AVAILABLE:
         print('  (boto3 not installed — R2 fallback disabled; pip install -r requirements.txt to enable)')
     try:
