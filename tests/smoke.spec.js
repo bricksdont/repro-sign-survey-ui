@@ -2639,7 +2639,8 @@ test.describe('/export endpoint', () => {
   test('rejects an unknown collection', async ({ page }) => {
     await page.goto('/login.html');
     const token = await page.evaluate(() => localStorage.getItem('pb_token'));
-    const res = await page.request.get('/export?collection=metrics', { headers: { Authorization: `Bearer ${token}` } });
+    // users is deliberately not exportable.
+    const res = await page.request.get('/export?collection=users', { headers: { Authorization: `Bearer ${token}` } });
     expect(res.status()).toBe(400);
   });
 
@@ -2650,41 +2651,44 @@ test.describe('/export endpoint', () => {
     expect(res.status()).toBe(400);
   });
 
-  test('exports the full datasets collection, with locking fields stripped', async ({ page }) => {
-    await page.goto('/login.html');
-    const token = await page.evaluate(() => localStorage.getItem('pb_token'));
+  // datasets and metrics share one code path: addressed by PocketBase id, no expansion.
+  for (const collection of ['datasets', 'metrics']) {
+    test(`exports the full ${collection} collection, with locking fields stripped`, async ({ page }) => {
+      await page.goto('/login.html');
+      const token = await page.evaluate(() => localStorage.getItem('pb_token'));
 
-    const res = await page.request.get('/export?collection=datasets', { headers: { Authorization: `Bearer ${token}` } });
-    expect(res.status()).toBe(200);
-    const data = await res.json();
-    test.skip(data.length === 0, 'No datasets in backend — skipping');
-    for (const dataset of data) {
-      expect(dataset).not.toHaveProperty('locked_by');
-      expect(dataset).not.toHaveProperty('locked_at');
-    }
-  });
+      const res = await page.request.get(`/export?collection=${collection}`, { headers: { Authorization: `Bearer ${token}` } });
+      expect(res.status()).toBe(200);
+      const data = await res.json();
+      test.skip(data.length === 0, `No ${collection} in backend — skipping`);
+      for (const record of data) {
+        expect(record).not.toHaveProperty('locked_by');
+        expect(record).not.toHaveProperty('locked_at');
+      }
+    });
 
-  test('exports a single dataset by its PocketBase id, 404s for an unknown one', async ({ page }) => {
-    await page.goto('/login.html');
-    const token = await page.evaluate(() => localStorage.getItem('pb_token'));
+    test(`exports a single ${collection} record by its PocketBase id, 404s for an unknown one`, async ({ page }) => {
+      await page.goto('/login.html');
+      const token = await page.evaluate(() => localStorage.getItem('pb_token'));
 
-    const listRes = await page.request.get('http://localhost:8090/api/collections/datasets/records?perPage=1',
-      { headers: { Authorization: `Bearer ${token}` } });
-    const record = (await listRes.json()).items[0];
-    test.skip(!record, 'No datasets in backend — skipping');
+      const listRes = await page.request.get(`http://localhost:8090/api/collections/${collection}/records?perPage=1`,
+        { headers: { Authorization: `Bearer ${token}` } });
+      const record = (await listRes.json()).items[0];
+      test.skip(!record, `No ${collection} in backend — skipping`);
 
-    const res = await page.request.get(`/export?collection=datasets&id=${record.id}`, { headers: { Authorization: `Bearer ${token}` } });
-    expect(res.status()).toBe(200);
-    const data = await res.json();
-    expect(data.id).toBe(record.id);
-    expect(data.name).toBe(record.name);
-    expect(data).not.toHaveProperty('locked_by');
-    expect(data).not.toHaveProperty('locked_at');
+      const res = await page.request.get(`/export?collection=${collection}&id=${record.id}`, { headers: { Authorization: `Bearer ${token}` } });
+      expect(res.status()).toBe(200);
+      const data = await res.json();
+      expect(data.id).toBe(record.id);
+      expect(data.name).toBe(record.name);
+      expect(data).not.toHaveProperty('locked_by');
+      expect(data).not.toHaveProperty('locked_at');
 
-    const notFoundRes = await page.request.get('/export?collection=datasets&id=doesnotexist12345',
-      { headers: { Authorization: `Bearer ${token}` } });
-    expect(notFoundRes.status()).toBe(404);
-  });
+      const notFoundRes = await page.request.get(`/export?collection=${collection}&id=doesnotexist12345`,
+        { headers: { Authorization: `Bearer ${token}` } });
+      expect(notFoundRes.status()).toBe(404);
+    });
+  }
 
   test('exports the full papers collection with expanded datasets/metrics, locking fields stripped at both levels', async ({ page }) => {
     await page.goto('/login.html');
